@@ -61,6 +61,9 @@
       <button id="rotate-skip" type="button" class="rotate-btn">เล่นแนวตั้งไปก่อน</button>
     </div>
 
+    <!-- always-available install button (hidden once installed) -->
+    <button id="install-fab" type="button" hidden aria-label="ติดตั้งเกมไว้ที่หน้าจอหลัก">📲 ติดตั้งเกม</button>
+
     <!-- first visit on a phone: suggest adding the game to the home screen -->
     <div id="install-popup" role="dialog" aria-modal="true" aria-labelledby="install-title" hidden>
       <div class="install-card">
@@ -115,9 +118,13 @@
           e.preventDefault(); deferred = e;
           var yes = document.getElementById("install-yes");
           if (yes && !document.getElementById("install-popup").hidden) { yes.hidden = false; setText("android-ready"); }
+          if (!installed) fab.hidden = false;   // desktop Chrome/Edge can install too
         });
+        window.addEventListener("appinstalled", function () { installed = true; fab.hidden = true; });
 
-        if (!phone || installed || asked || inApp) return;   // in-app browsers get the rotate screen's "open in browser" instead
+        var fab = document.getElementById("install-fab");
+        if (!installed && phone) fab.hidden = false;
+        fab.onclick = function () { open(); };
 
         var pop = document.getElementById("install-popup");
         var text = document.getElementById("install-text");
@@ -126,6 +133,7 @@
             "in-app": "เบราว์เซอร์ในแอปนี้เล่นเต็มจอไม่ได้<br>แตะ <b>⋯</b> มุมขวาบน แล้วเลือก <b>เปิดในเบราว์เซอร์</b> (Chrome / Safari) จากนั้นเพิ่มเกมไว้ที่หน้าจอหลัก",
             "ios": "เล่นเต็มจอเหมือนแอป:<br>1. แตะปุ่ม <b>แชร์</b> <span class=\"ico\">⬆︎</span> ด้านล่าง<br>2. เลือก <b>เพิ่มไปยังหน้าจอโฮม</b>",
             "android-ready": "ติดตั้งเป็นแอป เปิดมาเต็มจอและเป็นแนวนอนทันที ไม่มีแถบเบราว์เซอร์",
+            "desktop": "ใน Chrome หรือ Edge: กดไอคอน <b>ติดตั้ง</b> ⊕ ท้ายแถบที่อยู่เว็บ หรือเมนู <b>⋮</b> → <b>ติดตั้งแอป</b><br>บนมือถือ: เปิดลิงก์นี้ในมือถือแล้วกดปุ่มนี้อีกครั้ง",
             "android": "เล่นเต็มจอเหมือนแอป:<br>แตะเมนู <b>⋮</b> มุมขวาบน แล้วเลือก <b>เพิ่มลงในหน้าจอหลัก</b> หรือ <b>ติดตั้งแอป</b>"
           }[kind];
         }
@@ -134,16 +142,19 @@
           try { localStorage.setItem(KEY, "1"); } catch (e) {}
         }
 
-        if (inApp) { setText("in-app"); document.getElementById("install-copy").hidden = false; }
-        else if (ios) setText("ios");
-        else if (deferred) { setText("android-ready"); document.getElementById("install-yes").hidden = false; }
-        else setText("android");
+        function open() {
+          if (inApp) { setText("in-app"); document.getElementById("install-copy").hidden = false; }
+          else if (ios) setText("ios");
+          else if (deferred) { setText("android-ready"); document.getElementById("install-yes").hidden = false; }
+          else setText(phone ? "android" : "desktop");
+          pop.hidden = false; document.getElementById("install-later").focus();
+        }
 
         document.getElementById("install-later").onclick = close;
         document.getElementById("install-yes").onclick = function () {
           if (!deferred) return;
           deferred.prompt();
-          deferred.userChoice.finally(function () { deferred = null; close(); });
+          deferred.userChoice.then(function (c) { if (c && c.outcome === "accepted") fab.hidden = true; }).finally(function () { deferred = null; close(); });
         };
         document.getElementById("install-copy").onclick = function () {
           var b = this, url = location.href.split("?")[0];
@@ -152,8 +163,10 @@
           else prompt("คัดลอกลิงก์นี้:", url);
         };
 
+        // first visit on a phone: open it once by itself (in-app browsers get the rotate screen's "open in browser" instead)
+        if (!phone || installed || asked || inApp) return;
         // let the page settle first so Chrome has a chance to offer its install event
-        setTimeout(function () { pop.hidden = false; document.getElementById("install-later").focus(); }, 1500);
+        setTimeout(open, 1500);
       })();
       var isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 
@@ -206,7 +219,7 @@
         var triedLock = false;
         function goLandscape(ev) {
           if (triedLock) return;
-          if (ev && ev.target && ev.target.closest && ev.target.closest("#install-popup")) return;   // popup taps don't count
+          if (ev && ev.target && ev.target.closest && (ev.target.closest("#install-popup") || ev.target.closest("#install-fab"))) return;   // popup taps don't count
           triedLock = true;
           var el = document.documentElement;
           var req = el.requestFullscreen || el.webkitRequestFullscreen;

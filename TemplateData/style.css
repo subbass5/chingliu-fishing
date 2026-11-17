@@ -87,3 +87,10 @@ body.rotate-skipped #rotate-hint { display: none !important }
 }
 .rotate-btn.primary { background: #d9731f; border-color: #d9731f; color: #fff; font-weight: bold }
 .rotate-btn:focus-visible { outline: 3px solid #ffd15c; outline-offset: 2px }
+
+/* always-available install button, bottom-right, clear of the game's own buttons */
+#install-fab { position: fixed; right: max(10px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); z-index: 40;
+  font: 700 14px/1 "Leelawadee UI", "Thonburi", "Noto Sans Thai", Tahoma, sans-serif; color: #fff; background: rgba(224,122,34,.92);
+  border: 0; border-radius: 999px; padding: 10px 14px; min-height: 40px; box-shadow: 0 2px 8px rgba(0,0,0,.35); cursor: pointer }
+#install-fab[hidden] { display: none }
+#install-fab:focus-visible { outline: 3px solid #ffd15c; outline-offset: 2px }
